@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="manifest" href="manifest.json">
+  <title>Visitas — Pacientes</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #111827;
+      --muted: #93a3b8;
+      --text: #e5e7eb;
+      --primary: #38bdf8;
+      --accent: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --soft: rgba(255,255,255,0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      background: radial-gradient(60vw 60vh at 10% 10%, rgba(56,189,248,0.08), transparent 60%),
+                  radial-gradient(60vw 60vh at 90% 20%, rgba(52,211,153,0.08), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: saturate(160%) blur(8px);
+      background: linear-gradient(to bottom, rgba(11,18,32,0.85), rgba(11,18,32,0.35));
+      border-bottom: 1px solid var(--soft);
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+    h1 { margin: 8px 0 0 0; font-size: 22px; letter-spacing: 0.3px; }
+    .nav {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 8px;
+    }
+    @media (min-width: 680px) { .nav { grid-template-columns: repeat(5, 1fr); } }
+    button, .btn {
+      background: linear-gradient(180deg, rgba(56,189,248,0.18), rgba(56,189,248,0.08));
+      color: var(--text); border: 1px solid rgba(56,189,248,0.25);
+      padding: 10px 12px; border-radius: 14px; cursor: pointer; font-weight: 600;
+      transition: transform .06s ease, border-color .2s, background .2s;
+    }
+    button:hover, .btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+    .btn-secondary { background: linear-gradient(180deg, rgba(147,163,184,0.14), rgba(147,163,184,0.06)); border-color: rgba(147,163,184,0.25); }
+    .btn-danger { background: linear-gradient(180deg, rgba(248,113,113,0.18), rgba(248,113,113,0.08)); border-color: rgba(248,113,113,0.25); }
+    .btn-ghost { background: transparent; border-color: var(--soft); }
+    .btn-active { border-color: #fff; }
+    .grid { display: grid; gap: 12px; }
+    .two { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border: 1px solid var(--soft); border-radius: 18px; padding: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25), inset 0 1px 1px rgba(255,255,255,0.04);
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04); color: var(--text);
+      outline: none;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    label { font-weight: 600; font-size: 13px; display: block; margin: 8px 0 6px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px dashed rgba(255,255,255,0.08); word-break: break-word; }
+    th { text-align: left; font-size: 13px; color: var(--muted); }
+    .pill { padding: 3px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--soft); }
+    .pill-ok { border-color: rgba(52,211,153,0.5); color: #bbf7d0; }
+    .pill-warn { border-color: rgba(251,191,36,0.5); color: #fde68a; }
+    .pill-danger { border-color: rgba(248,113,113,0.5); color: #fecaca; }
+    .toolbar { display:flex; gap:8px; flex-wrap: wrap; align-items: center; }
+    .right { margin-left: auto; }
+    .hidden { display: none !important; }
+    .foot { color: var(--muted); font-size: 12px; text-align: center; margin: 24px 0; }
+    a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Gestor de Visitas — Pacientes</h1>
+      <div class="nav">
+        <button onclick="showView('pacientes')">Pacientes</button>
+        <button onclick="openNovoPaciente()">Cadastrar novo paciente</button>
+        <button onclick="showView('pendentes')">Visitas pendentes</button>
+        <button onclick="showView('proximomes')">Visitas do próximo mês</button>
+        <button onclick="showView('fichas')">Exibir todas as fichas</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:8px;">
+    <section id="pacientes" class="grid">
+      <div class="card">
+        <div class="toolbar" style="gap:10px; align-items:flex-start;">
+          <div style="display:flex; flex-direction:column; gap:8px; flex:1;">
+            <input id="busca" placeholder="Buscar por nome, condomínio, bloco/apto..." oninput="renderPacientes()" />
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btnFilterAll" class="btn-secondary btn-active" onclick="setFilter('ALL')">Todos</button>
+              <button id="btnFilter100" class="btn-secondary" onclick="setFilter('100')">Pacientes do 100</button>
+              <button id="btnFilter120" class="btn-secondary" onclick="setFilter('120')">Pacientes do 120</button>
+              <button id="btnFilterOUTRO" class="btn-secondary" onclick="setFilter('OUTRO')">Pacientes de outras áreas</button>
+            </div>
+          </div>
+          <div class="right" style="display:flex; gap:8px; align-items:center;">
+            <button class="btn-secondary" onclick="exportarJSON()">Exportar backup (.json)</button>
+            <label class="btn-ghost">
+              <input type="file" id="importFile" accept="application/json" class="hidden" onchange="importarJSON(this.files[0])">
+              Importar backup
+            </label>
+          </div>
+        </div>
+      </div>
+      <div id="listaPacientes" class="grid"></div>
+    </section>
+
+    <section id="formPaciente" class="grid hidden">
+      <div class="card">
+        <h3 id="tituloPaciente">Novo paciente</h3>
+        <div class="grid two">
+          <div>
+            <label>Nome</label>
+            <input id="p_nome">
+          </div>
+          <div>
+            <label>Condomínio</label>
+            <select id="p_cond_select" onchange="toggleOutro()">
+              <option value="100">100</option>
+              <option value="120">120</option>
+              <option value="OUTRO">Outro</option>
+            </select>
+          </div>
+          <div class="outro hidden">
+            <label>Endereço</label>
+            <input id="p_end">
+          </div>
+          <div class="outro hidden">
+            <label>Microárea</label>
+            <select id="p_micro">
+              <option value="">Selecione</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+          <div>
+            <label>Bloco/Apartamento</label>
+            <input id="p_bloco">
+          </div>
+          <div>
+            <label>Diagnóstico (livre)</label>
+            <input id="p_diag">
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button onclick="salvarPaciente()">Salvar</button>
+          <button class="btn-ghost" onclick="cancelPaciente()">Cancelar</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="formFicha" class="grid hidden">
+      <div class="card">
+        <h3 id="tituloFicha">Preencher ficha</h3>
+        <div class="grid two">
+          <div>
+            <label>Paciente</label>
+            <input id="f_paciente_nome" disabled>
+          </div>
+          <div>
+            <label>Data da visita</label>
+            <input id="f_data" type="datetime-local">
+          </div>
+          <div>
+            <label>É diabético?</label>
+            <select id="f_diab" onchange="toggleDiab()">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+          <div>
+            <label>É hipertenso?</label>
+            <select id="f_hiper" onchange="toggleHiper()">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+          <div>
+            <label>Faz dieta?</label>
+            <select id="f_dieta">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+          <div>
+            <label>Faz exercícios físicos?</label>
+            <select id="f_exerc">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+          <div class="hiper hidden">
+            <label>PA Sistólica (mmHg)</label>
+            <input id="f_pas" type="number" inputmode="numeric" placeholder="000" maxlength="3">
+          </div>
+          <div class="hiper hidden">
+            <label>PA Diastólica (mmHg)</label>
+            <input id="f_pad" type="number" inputmode="numeric" placeholder="000" maxlength="3">
+          </div>
+          <div class="hiper hidden">
+            <label>Toma medicação hipotensiva?</label>
+            <select id="f_hipomed">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+
+          <div class="diab hidden">
+            <label>Ferida do pé diabético?</label>
+            <select id="f_ferida">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+          <div class="diab hidden">
+            <label>Usa insulina?</label>
+            <select id="f_ins">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+          <div class="diab hidden">
+            <label>Usa hipoglicemiantes orais?</label>
+            <select id="f_hipo">
+              <option>Não</option>
+              <option>Sim</option>
+            </select>
+          </div>
+
+          <div class="obs hidden" id="obsWrap">
+            <label>Observações (máx. 1000 caracteres)</label>
+            <textarea id="f_obs" maxlength="1000" placeholder="Anote informações relevantes desta visita..."></textarea>
+            <div class="muted" id="obsCount">0/1000</div>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button onclick="salvarFicha()">Salvar ficha</button>
+          <button class="btn-ghost" onclick="cancelFicha()">Cancelar</button>
+          <button class="btn-secondary right" onclick="mostrarObs()">Adicionar observação</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="pendentes" class="grid hidden">
+      <div class="card">
+        <h3>Visitas pendentes (≥ 3 meses sem visita)</h3>
+        <div id="listaPendentes"></div>
+      </div>
+    </section>
+
+    <section id="proximomes" class="grid hidden">
+      <div class="card">
+        <h3>Visitas com vencimento no próximo mês</h3>
+        <div id="listaProximo"></div>
+      </div>
+    </section>
+
+    <section id="fichas" class="grid hidden">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin:0;">Todas as fichas</h3>
+          <button class="btn-secondary right" onclick="exportarCSV()">Exportar CSV</button>
+        </div>
+        <div id="listaFichas"></div>
+      </div>
+    </section>
+
+    <p class="foot">Instalável no Android: abra este site/arquivo e use “Adicionar à tela inicial”. Funciona offline.</p>
+  </main>
+
+  <script>
+    // --- Storage helpers ---
+    const DB = {
+      load() {
+        const p = JSON.parse(localStorage.getItem('patients') || '[]');
+        const v = JSON.parse(localStorage.getItem('visits') || '[]');
+        return { patients: p, visits: v };
+      },
+      save(data) {
+        localStorage.setItem('patients', JSON.stringify(data.patients));
+        localStorage.setItem('visits', JSON.stringify(data.visits));
+      }
+    };
+    let state = DB.load();
+    let currentPatientId = null;
+    let filterCond = 'ALL';
+
+    // --- Utils ---
+    const fmtDate = (iso, withTime=false) => {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      const pad = n => n.toString().padStart(2,'0');
+      const s = pad(d.getDate()) + "/" + pad(d.getMonth()+1) + "/" + d.getFullYear();
+      if (withTime) return s + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+      return s;
+    };
+    const addMonths = (date, months) => {
+      const d = new Date(date);
+      const day = d.getDate();
+      d.setMonth(d.getMonth()+months);
+      if (d.getDate() !== day) d.setDate(0);
+      return d;
+    };
+    const nextMonth = () => { const d = new Date(); d.setMonth(d.getMonth()+1); return {m:d.getMonth(), y:d.getFullYear()}; };
+
+    const ultimaVisita = (pid) => {
+      const arr = state.visits.filter(v => v.patientId === pid).sort((a,b)=> new Date(b.dataVisita)-new Date(a.dataVisita));
+      return arr.length ? arr[0].dataVisita : null;
+    };
+    const ultimaFicha = (pid) => {
+      const arr = state.visits.filter(v => v.patientId === pid).sort((a,b)=> new Date(b.dataVisita)-new Date(a.dataVisita));
+      return arr.length ? arr[0] : null;
+    };
+
+    function countObs() {
+      const t = document.getElementById('f_obs');
+      const c = document.getElementById('obsCount');
+      if (t && c) c.textContent = (t.value||'').length + '/1000';
+    }
+
+    // --- Views ---
+    function showView(id) {
+      for (const sec of document.querySelectorAll('main section')) sec.classList.add('hidden');
+      document.getElementById(id).classList.remove('hidden');
+      if (id === 'pacientes') renderPacientes();
+      if (id === 'pendentes') renderPendentes();
+      if (id === 'proximomes') renderProximoMes();
+      if (id === 'fichas') renderFichas();
+    }
+    function openNovoPaciente() {
+      document.getElementById('tituloPaciente').textContent = 'Novo paciente';
+      document.getElementById('p_nome').value = '';
+      document.getElementById('p_cond_select').value = '100';
+      document.getElementById('p_end').value = '';
+      document.getElementById('p_micro').value = '';
+      document.getElementById('p_bloco').value = '';
+      document.getElementById('p_diag').value = '';
+      toggleOutro();
+      showOnly('formPaciente');
+    }
+    function showOnly(id) { for (const sec of document.querySelectorAll('main section')) sec.classList.add('hidden'); document.getElementById(id).classList.remove('hidden'); }
+
+    function setFilter(kind) {
+      filterCond = kind;
+      document.getElementById('btnFilterAll').classList.toggle('btn-active', kind==='ALL');
+      document.getElementById('btnFilter100').classList.toggle('btn-active', kind==='100');
+      document.getElementById('btnFilter120').classList.toggle('btn-active', kind==='120');
+      document.getElementById('btnFilterOUTRO').classList.toggle('btn-active', kind==='OUTRO');
+      renderPacientes();
+    }
+
+    function toggleOutro() {
+      const v = document.getElementById('p_cond_select').value;
+      document.querySelectorAll('.outro').forEach(el => el.classList.toggle('hidden', v!=='OUTRO'));
+    }
+
+    // --- Pacientes ---
+    function salvarPaciente() {
+      const nome = document.getElementById('p_nome').value.trim();
+      if (!nome) { alert('Informe o nome.'); return; }
+      const condSel = document.getElementById('p_cond_select').value;
+      const end = document.getElementById('p_end').value.trim();
+      const micro = document.getElementById('p_micro').value;
+
+      if (condSel==='OUTRO' && (!end || !micro)) {
+        alert('Para "Outro", informe Endereço e Microárea.');
+        return;
+      }
+
+      const p = {
+        id: 'P' + String(Date.now()),
+        nome,
+        condominio: condSel,
+        endereco: condSel==='OUTRO' ? end : '',
+        microarea: condSel==='OUTRO' ? micro : '',
+        blocoApto: document.getElementById('p_bloco').value.trim(),
+        diagnostico: document.getElementById('p_diag').value.trim(),
+        ultimaVisita: null
+      };
+      state.patients.push(p);
+      DB.save(state);
+      showView('pacientes');
+    }
+    function cancelPaciente() { showView('pacientes'); }
+
+    function renderPacientes() {
+      const q = (document.getElementById('busca').value || '').toLowerCase();
+      const box = document.getElementById('listaPacientes');
+      box.innerHTML = '';
+      const list = [...state.patients].sort((a,b)=> a.nome.localeCompare(b.nome));
+
+      const pred = (p) => {
+        if (filterCond==='ALL') return true;
+        if (filterCond==='100') return p.condominio === '100';
+        if (filterCond==='120') return p.condominio === '120';
+        if (filterCond==='OUTRO') return p.condominio !== '100' && p.condominio !== '120';
+      };
+
+      const filtered = list
+        .filter(pred)
+        .filter(p => (p.nome + ' ' + (p.condominio||'') + ' ' + (p.blocoApto||'') + ' ' + (p.endereco||'') + ' ' + (p.microarea||'')).toLowerCase().includes(q));
+
+      if (!filtered.length) {
+        box.innerHTML = '<div class="card muted">Nenhum paciente. Clique em “Cadastrar novo paciente”.</div>';
+        return;
+      }
+      filtered.forEach(p => {
+        const uv = ultimaVisita(p.id);
+        const venc = uv ? addMonths(uv, 3) : null;
+        const status = !uv ? '<span class="pill pill-warn">Sem visitas</span>' :
+                        (venc && venc < new Date() ? '<span class="pill pill-danger">Vencida</span>' : '<span class="pill pill-ok">Em dia</span>');
+
+        const condStr = (p.condominio==='OUTRO')
+            ? `Outro • Microárea: ${p.microarea||'—'} • End.: ${p.endereco||'—'}`
+            : p.condominio;
+
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div class="grid">
+            <div class="grid two">
+              <div>
+                <div style="font-weight:700; font-size:16px;">${p.nome}</div>
+                <div class="muted">Cond.: ${condStr} • Bl/Apt: ${p.blocoApto||'—'}</div>
+              </div>
+              <div style="text-align:right;">
+                <div>Última visita: <b>${fmtDate(uv)}</b></div>
+                <div>${status}</div>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button onclick="openFicha('${p.id}')">Preencher ficha</button>
+              <button class="btn-secondary" onclick="verFichasPaciente('${p.id}')">Ver fichas</button>
+              <button class="btn-ghost" onclick="editarPaciente('${p.id}')">Editar</button>
+              <button class="btn-danger" onclick="excluirPaciente('${p.id}')">Excluir</button>
+              <span class="right muted">Diagnóstico: ${p.diagnostico||'—'}</span>
+            </div>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function editarPaciente(id) {
+      const p = state.patients.find(x=>x.id===id);
+      if (!p) return;
+      document.getElementById('tituloPaciente').textContent = 'Editar paciente';
+      document.getElementById('p_nome').value = p.nome;
+
+      let selectVal = (p.condominio==='100' || p.condominio==='120' || p.condominio==='OUTRO') ? p.condominio : 'OUTRO';
+      document.getElementById('p_cond_select').value = selectVal;
+      document.getElementById('p_end').value = p.endereco || (selectVal==='OUTRO' ? (p.endereco || ((p.condominio!=='100' && p.condominio!=='120') ? p.condominio : '')) : '');
+      document.getElementById('p_micro').value = p.microarea || '';
+
+      document.getElementById('p_bloco').value = p.blocoApto||'';
+      document.getElementById('p_diag').value = p.diagnostico||'';
+      toggleOutro();
+      showOnly('formPaciente');
+
+      const oldSave = salvarPaciente;
+      salvarPaciente = function() {
+        const nome = document.getElementById('p_nome').value.trim();
+        if (!nome) { alert('Informe o nome.'); return; }
+        const condSel = document.getElementById('p_cond_select').value;
+        const end = document.getElementById('p_end').value.trim();
+        const micro = document.getElementById('p_micro').value;
+        if (condSel==='OUTRO' && (!end || !micro)) { alert('Para "Outro", informe Endereço e Microárea.'); return; }
+        p.nome = nome;
+        p.condominio = condSel;
+        p.endereco = condSel==='OUTRO' ? end : '';
+        p.microarea = condSel==='OUTRO' ? micro : '';
+        p.blocoApto = document.getElementById('p_bloco').value.trim();
+        p.diagnostico = document.getElementById('p_diag').value.trim();
+        DB.save(state);
+        showView('pacientes');
+        salvarPaciente = oldSave;
+      };
+    }
+
+    function excluirPaciente(id) {
+      if (!confirm('Excluir paciente e todas as fichas?')) return;
+      state.visits = state.visits.filter(v => v.patientId !== id);
+      state.patients = state.patients.filter(p => p.id !== id);
+      DB.save(state);
+      renderPacientes();
+    }
+
+    // --- Fichas ---
+    function openFicha(pid) {
+      currentPatientId = pid;
+      const p = state.patients.find(x=>x.id===pid);
+      if (!p) return;
+      document.getElementById('f_paciente_nome').value = p.nome;
+      const now = new Date();
+      const local = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      document.getElementById('f_data').value = local;
+
+      const last = ultimaFicha(pid);
+      document.getElementById('f_diab').value = last ? (last.diabetico || 'Não') : 'Não';
+      document.getElementById('f_hiper').value = last ? (last.hipertenso || 'Não') : 'Não';
+      document.getElementById('f_dieta').value = last ? (last.dieta || 'Não') : 'Não';
+      document.getElementById('f_exerc').value = last ? (last.exercicios || 'Não') : 'Não';
+      document.getElementById('f_pas').value = last && last.paSistolica ? last.paSistolica : '';
+      document.getElementById('f_pad').value = last && last.paDiastolica ? last.paDiastolica : '';
+      document.getElementById('f_hipomed').value = last ? (last.medicacaoHipotensiva || 'Não') : 'Não';
+      document.getElementById('f_ferida').value = last ? (last.feridaPeDiabetico || 'Não') : 'Não';
+      document.getElementById('f_ins').value = last ? (last.usaInsulina || 'Não') : 'Não';
+      document.getElementById('f_hipo').value = last ? (last.usaHipoglicemiantes || 'Não') : 'Não';
+      document.getElementById('f_obs').value = '';
+      countObs();
+
+      toggleDiab(); toggleHiper();
+      showOnly('formFicha');
+
+      // Perguntar se deseja anotar observação
+      setTimeout(() => {
+        const want = confirm('Deseja anotar alguma observação nesta visita?');
+        const wrap = document.getElementById('obsWrap');
+        if (wrap) wrap.classList.toggle('hidden', !want);
+      }, 150);
+    }
+
+    function mostrarObs() {
+      const wrap = document.getElementById('obsWrap');
+      if (wrap) wrap.classList.remove('hidden');
+      const t = document.getElementById('f_obs'); if (t) t.focus();
+    }
+
+    function toggleDiab() {
+      const show = document.getElementById('f_diab').value === 'Sim';
+      document.querySelectorAll('.diab').forEach(el => el.classList.toggle('hidden', !show));
+    }
+    function toggleHiper() {
+      const show = document.getElementById('f_hiper').value === 'Sim';
+      document.querySelectorAll('.hiper').forEach(el => el.classList.toggle('hidden', !show));
+    }
+    function cancelFicha() { showView('pacientes'); }
+
+    function salvarFicha() {
+      if (!currentPatientId) { alert('Paciente não selecionado.'); return; }
+      const dtLocal = document.getElementById('f_data').value;
+      if (!dtLocal) { alert('Informe a data.'); return; }
+      const dataISO = new Date(dtLocal).toISOString();
+
+      const reg = {
+        id: 'V' + String(Date.now()),
+        patientId: currentPatientId,
+        dataVisita: dataISO,
+        diabetico: document.getElementById('f_diab').value,
+        hipertenso: document.getElementById('f_hiper').value,
+        dieta: document.getElementById('f_dieta').value,
+        exercicios: document.getElementById('f_exerc').value,
+        paSistolica: document.getElementById('f_pas').value ? parseInt(document.getElementById('f_pas').value,10) : null,
+        paDiastolica: document.getElementById('f_pad').value ? parseInt(document.getElementById('f_pad').value,10) : null,
+        medicacaoHipotensiva: document.getElementById('f_hipomed').value,
+        feridaPeDiabetico: document.getElementById('f_ferida').value,
+        usaInsulina: document.getElementById('f_ins').value,
+        usaHipoglicemiantes: document.getElementById('f_hipo').value,
+        observacoes: document.getElementById('f_obs').value.trim()
+      };
+      state.visits.push(reg);
+
+      const p = state.patients.find(x=>x.id===currentPatientId);
+      p.ultimaVisita = dataISO;
+      const dxDiab = reg.diabetico === 'Sim' ? 'Diabético: Sim' : 'Diabético: Não';
+      const dxHip = reg.hipertenso === 'Sim' ? 'Hipertenso: Sim' : 'Hipertenso: Não';
+      const extra = p.diagnostico && p.diagnostico.includes('|') ? p.diagnostico.split('|').slice(2).join('|').trim() : '';
+      p.diagnostico = extra ? `${dxDiab} | ${dxHip} | ${extra}` : `${dxDiab} | ${dxHip}`;
+
+      DB.save(state);
+      alert('Ficha salva.');
+      showView('pacientes');
+    }
+
+    function verFichasPaciente(pid) {
+      showView('fichas');
+      renderFichas(pid);
+    }
+
+    function renderFichas(filterPid=null) {
+      const box = document.getElementById('listaFichas');
+      const rows = [...state.visits].sort((a,b)=> new Date(b.dataVisita)-new Date(a.dataVisita));
+      const patientsMap = Object.fromEntries(state.patients.map(p=>[p.id,p]));
+      const filtered = filterPid ? rows.filter(r=>r.patientId===filterPid) : rows;
+      if (!filtered.length) { box.innerHTML = '<div class="muted">Nenhuma ficha registrada.</div>'; return; }
+      const html = [`<table><thead><tr>
+        <th>Data</th><th>Paciente</th><th>Diab./Hiper.</th><th>Dieta</th><th>Exercícios</th><th>PA</th><th>Hipotensivo</th><th>Ferida pé</th><th>Insulina</th><th>Hipoglicemiantes</th><th>Observações</th>
+      </tr></thead><tbody>`];
+      for (const r of filtered) {
+        const p = patientsMap[r.patientId];
+        const pa = (r.paSistolica && r.paDiastolica) ? `${r.paSistolica}/${r.paDiastolica}` : '—';
+        html.push(`<tr>
+          <td>${fmtDate(r.dataVisita,true)}</td>
+          <td>${p ? p.nome : r.patientId}</td>
+          <td>${r.diabetico||'—'}/${r.hipertenso||'—'}</td>
+          <td>${r.dieta||'—'}</td>
+          <td>${r.exercicios||'—'}</td>
+          <td>${pa}</td>
+          <td>${r.medicacaoHipotensiva||'—'}</td>
+          <td>${r.feridaPeDiabetico||'—'}</td>
+          <td>${r.usaInsulina||'—'}</td>
+          <td>${r.usaHipoglicemiantes||'—'}</td>
+          <td>${(r.observacoes||'').replace(/</g,'&lt;')}</td>
+        </tr>`);
+      }
+      html.push('</tbody></table>');
+      box.innerHTML = html.join('');
+    }
+
+    // --- Export/Import ---
+    function exportarCSV() {
+      const rows = [['Data','PacienteID','PacienteNome','Diabetico','Hipertenso','Dieta','Exercicios','PA_Sistolica','PA_Diastolica','TomaHipotensivo','FeridaPeDiabetico','UsaInsulina','UsaHipoglicemiantes','Observacoes']];
+      const map = Object.fromEntries(state.patients.map(p=>[p.id,p.nome]));
+      const ordered = [...state.visits].sort((a,b)=> new Date(b.dataVisita)-new Date(a.dataVisita));
+      for (const r of ordered) {
+        rows.push([fmtDate(r.dataVisita,true), r.patientId, map[r.patientId]||'', r.diabetico||'', r.hipertenso||'', r.dieta||'', r.exercicios||'', r.paSistolica||'', r.paDiastolica||'', r.medicacaoHipotensiva||'', r.feridaPeDiabetico||'', r.usaInsulina||'', r.usaHipoglicemiantes||'', (r.observacoes||'').replace('\n',' ') ]);
+      }
+      const csv = rows.map(r => r.map(x => '"' + String(x).replace(/"/g,'""') + '"').join(',')).join('\n');
+      const blob = new Blob([csv], {type: 'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'fichas.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function exportarJSON() {
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], {type: 'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'backup-visitas.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importarJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data.patients || !data.visits) throw new Error('Arquivo inválido');
+          state = data;
+          DB.save(state);
+          alert('Backup importado.');
+          showView('pacientes');
+        } catch (e) {
+          alert('Falha ao importar: ' + e.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- Deep link (?patientId=...)
+    (function initDeepLink(){
+      const p = new URLSearchParams(location.search);
+      const pid = p.get('patientId');
+      if (pid) openFicha(pid);
+      else showView('pacientes');
+      const obs = document.getElementById('f_obs');
+      if (obs) obs.addEventListener('input', countObs);
+    })();
+
+    // --- PWA ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
